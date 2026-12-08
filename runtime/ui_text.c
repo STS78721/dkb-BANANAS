@@ -15,7 +15,7 @@ typedef struct { const char *lang; const char *const *text; } Row;
 #define LANG_NAMES \
     [UI_MENU_LANGNAME_EN] = "English", [UI_MENU_LANGNAME_JA] = "日本語", [UI_MENU_LANGNAME_FR] = "Français", \
     [UI_MENU_LANGNAME_DE] = "Deutsch", [UI_MENU_LANGNAME_IT] = "Italiano", [UI_MENU_LANGNAME_ES] = "Español", \
-    [UI_MENU_LANGNAME_NL] = "Nederlands", [UI_MENU_LANGNAME_RU] = "Русский", \
+    [UI_MENU_LANGNAME_NL] = "Nederlands", [UI_MENU_LANGNAME_PT] = "Português (Brasil)", [UI_MENU_LANGNAME_RU] = "Русский", \
     [UI_MENU_LANGNAME_ZH_HANS] = "简体中文", [UI_MENU_LANGNAME_ZH_HANT] = "繁體中文", [UI_MENU_LANGNAME_KO] = "한국어"
 
 // SWKBD: TITLE, PROMPT, DEFAULT_NAME (at most 9 UTF-16 units, no '@' '%' '\'), OK, CANCEL, PAD_HINT.
@@ -33,7 +33,7 @@ static const char *const text_en[UI_TEXT_COUNT] = {
     [UI_MENU_ON] = "On", [UI_MENU_OFF] = "Off", [UI_MENU_AUTO] = "Automatic", [UI_MENU_DEFAULT_MARK] = "default",
     [UI_MENU_AFTER_RESTART] = "after restart", [UI_MENU_SET_BY_ENV] = "set by environment variable",
     [UI_MENU_SAVE_FAILED] = "could not save settings",
-    [UI_MENU_VERSION] = "DKB Recomp %s, game %s",
+    [UI_MENU_VERSION] = "PC %s  ·  v%s",
 
     [UI_MENU_FULLSCREEN] = "Fullscreen", [UI_MENU_FULLSCREEN_DESC] = "Fills the screen with the game; F11 toggles it.",
     [UI_MENU_WINDOW_SIZE] = "Window size", [UI_MENU_WINDOW_SIZE_DESC] = "Size of the game window when not fullscreen.",
@@ -275,6 +275,17 @@ static const char *const text_en[UI_TEXT_COUNT] = {
 
     [UI_MENU_MENU_LANG] = "Menu language", [UI_MENU_MENU_LANG_DESC] = "Language of this menu and the overlay.",
     [UI_MENU_MENU_LANG_AUTO] = "Automatic (from Windows)",
+    [UI_MENU_THEME] = "Menu theme",
+    [UI_MENU_THEME_DESC] = "Colour palette and accent artwork of the in-game F1 menu. Changes apply immediately.",
+    [UI_MENU_THEME_BANANZA] = "Bananza (Gold & Obsidian)",
+    [UI_MENU_THEME_LIGHT] = "Light (White)",
+    [UI_MENU_THEME_DARK] = "Dark (Black & Crimson)",
+    [UI_MENU_THEME_EMERALD] = "Emerald Forest",
+    [UI_MENU_THEME_SPACE] = "Cosmic Space",
+    [UI_MENU_THEME_TACTICAL] = "Tactical Navy",
+    [UI_MENU_THEME_TURF] = "Championship Turf",
+    [UI_MENU_HINT_OK] = "Select",
+    [UI_MENU_HINT_BACK] = "Close",
 
     [UI_MENU_ADV_WARNING] = "These settings are for testing and troubleshooting. Change them only when you know why.",
     [UI_MENU_GROUP_SCHED] = "Scheduling", [UI_MENU_GROUP_SHADERS] = "Shaders and pipelines",
@@ -385,7 +396,7 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
     [UI_MENU_DEFAULT_MARK] = "по умолчанию",
     [UI_MENU_AFTER_RESTART] = "после перезапуска", [UI_MENU_SET_BY_ENV] = "задано переменной окружения",
     [UI_MENU_SAVE_FAILED] = "не удалось сохранить настройки",
-    [UI_MENU_VERSION] = "DKB Recomp %s, игра %s",
+    [UI_MENU_VERSION] = "PC %s  ·  v%s",
 
     [UI_MENU_FULLSCREEN] = "Полный экран", [UI_MENU_FULLSCREEN_DESC] = "Игра на весь экран; F11 переключает режим.",
     [UI_MENU_WINDOW_SIZE] = "Размер окна", [UI_MENU_WINDOW_SIZE_DESC] = "Размер окна игры вне полноэкранного режима.",
@@ -568,6 +579,17 @@ static const char *const text_ru[UI_TEXT_COUNT] = {
 
     [UI_MENU_MENU_LANG] = "Язык меню", [UI_MENU_MENU_LANG_DESC] = "Язык этого меню и индикатора.",
     [UI_MENU_MENU_LANG_AUTO] = "Автоматически (из Windows)",
+    [UI_MENU_THEME] = "Тема меню",
+    [UI_MENU_THEME_DESC] = "Цветовая палитра и оформление внутриигрового меню F1. Применяется мгновенно.",
+    [UI_MENU_THEME_BANANZA] = "Bananza (золото и обсидиан)",
+    [UI_MENU_THEME_LIGHT] = "Светлая (белая)",
+    [UI_MENU_THEME_DARK] = "Тёмная (чёрная)",
+    [UI_MENU_THEME_EMERALD] = "Изумрудный лес",
+    [UI_MENU_THEME_SPACE] = "Космос",
+    [UI_MENU_THEME_TACTICAL] = "Тактический флот",
+    [UI_MENU_THEME_TURF] = "Чемпионский газон",
+    [UI_MENU_HINT_OK] = "Выбрать",
+    [UI_MENU_HINT_BACK] = "Закрыть",
 
     [UI_MENU_ADV_WARNING] = "Эти настройки нужны для тестов и поиска неполадок. Меняйте их, только если знаете зачем.",
     [UI_MENU_GROUP_SCHED] = "Планирование", [UI_MENU_GROUP_SHADERS] = "Шейдеры и конвейеры",

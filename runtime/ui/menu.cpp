@@ -33,6 +33,7 @@ static int g_font_bad;
 #pragma clang diagnostic pop
 #include "ui/binds_page.h"
 #include "ui/option_rows.h"
+#include "ui/theme.h"
 
 extern "C" {
 #include "cfg.h"
@@ -61,6 +62,7 @@ int vk_fg_active_multiplier(void);
 
 double frame_step_limit_hz(void);
 extern const int rt_game_version;
+extern const char rt_game_display_version[] __attribute__((weak));
 // fs.h (romfs.c): romfs-patches-xbox was next to romfs-index.bin at start, and was loaded.
 int romfs_xbox_prompts_ready(void);
 int romfs_xbox_prompts_active(void);
@@ -202,30 +204,52 @@ static uint64_t g_cost_ns, g_cost_frames;   // CPU time of layout and recording 
 // pixels) still gets text as large as the display scale asks for.
 static float menu_scale(uint32_t h) {
     float least = 720.0f * (float)gfx_window_dpi() / 96.0f;
-    return ((float)h >= least ? (float)h : least) / 1080.0f;
+    float s = ((float)h >= least ? (float)h : least) / 1080.0f;
+    float max_fit = ((float)h * 0.88f) / 820.0f;
+    if (max_fit < 0.50f) max_fit = 0.50f;
+    return s > max_fit ? max_fit : s;
 }
 
-// SavageWindRecomp's colours: dark green panels, gold accents.
+static int menu_theme_kind(void) {
+    const char *v = cfg_value("DKB_MENU_THEME");
+    if (!v || !*v || !strcmp(v, "bananza")) return dkb_theme::THEME_BANANZA;
+    if (!strcmp(v, "light")) return dkb_theme::THEME_LIGHT;
+    if (!strcmp(v, "dark")) return dkb_theme::THEME_DARK;
+    if (!strcmp(v, "emerald") || !strcmp(v, "storybook")) return dkb_theme::THEME_EMERALD;
+    if (!strcmp(v, "space") || !strcmp(v, "orbitals")) return dkb_theme::THEME_SPACE;
+    if (!strcmp(v, "tactical") || !strcmp(v, "starfox")) return dkb_theme::THEME_TACTICAL;
+    if (!strcmp(v, "turf") || !strcmp(v, "tennis")) return dkb_theme::THEME_TURF;
+    return dkb_theme::THEME_BANANZA;
+}
+
+// SteelTemple F1 menu theme (ui/theme.h): Bananza (default), Light, Dark, and companion palettes.
 static void style_init(ImGuiStyle &s) {
-    ImGui::StyleColorsDark(&s);
-    s.WindowRounding = 14; s.FrameRounding = 8; s.GrabRounding = 8; s.TabRounding = 8; s.ChildRounding = 10;
-    s.WindowPadding = ImVec2(28, 22); s.FramePadding = ImVec2(14, 8); s.ItemSpacing = ImVec2(14, 12);
-    s.WindowBorderSize = 0; s.ScrollbarSize = 18;
+    using namespace dkb_theme;
+    int theme = menu_theme_kind();
+    apply(theme);
+    if (theme == THEME_LIGHT) ImGui::StyleColorsLight(&s);
+    else ImGui::StyleColorsDark(&s);
+    s.WindowRounding = 18; s.FrameRounding = 20; s.GrabRounding = 8; s.ChildRounding = 10; s.PopupRounding = 14;
+    s.WindowPadding = ImVec2(28, 22); s.FramePadding = ImVec2(18, 9); s.ItemSpacing = ImVec2(14, 12);
+    s.WindowBorderSize = 0; s.PopupBorderSize = 1; s.FrameBorderSize = 1; s.ScrollbarSize = 14; s.ScrollbarRounding = 7;
     ImVec4 *c = s.Colors;
-    ImVec4 gold(0.93f, 0.76f, 0.33f, 1), green(0.15f, 0.36f, 0.25f, 1);
-    c[ImGuiCol_WindowBg] = ImVec4(0.06f, 0.09f, 0.08f, 0.94f);
+    c[ImGuiCol_WindowBg] = v4(kPanel);
     c[ImGuiCol_ChildBg] = ImVec4(0, 0, 0, 0);
-    c[ImGuiCol_Text] = ImVec4(0.96f, 0.94f, 0.88f, 1);
-    c[ImGuiCol_TextDisabled] = ImVec4(0.62f, 0.64f, 0.58f, 1);
-    c[ImGuiCol_Button] = ImVec4(0.14f, 0.22f, 0.18f, 1);
-    c[ImGuiCol_ButtonHovered] = green;
-    c[ImGuiCol_ButtonActive] = ImVec4(0.21f, 0.50f, 0.34f, 1);
-    c[ImGuiCol_Tab] = ImVec4(0.12f, 0.18f, 0.15f, 1);
-    c[ImGuiCol_TabHovered] = green;
-    c[ImGuiCol_TabSelected] = ImVec4(0.21f, 0.44f, 0.31f, 1);
-    c[ImGuiCol_TabSelectedOverline] = gold;
-    c[ImGuiCol_NavCursor] = gold;
-    c[ImGuiCol_Separator] = ImVec4(0.30f, 0.36f, 0.30f, 1);
+    c[ImGuiCol_PopupBg] = v4(kHeader);
+    c[ImGuiCol_Border] = v4(kDivider);
+    c[ImGuiCol_Text] = v4(kText);
+    c[ImGuiCol_TextDisabled] = v4(kTextDim);
+    c[ImGuiCol_FrameBg] = v4(kRowSel);
+    c[ImGuiCol_Button] = v4(kRowSel);
+    c[ImGuiCol_ButtonHovered] = v4(kButtonHover);
+    c[ImGuiCol_ButtonActive] = v4(kButtonActive);
+    c[ImGuiCol_NavCursor] = v4(kAccent);
+    c[ImGuiCol_Separator] = v4(kDivider);
+    c[ImGuiCol_ScrollbarBg] = ImVec4(0, 0, 0, 0);
+    c[ImGuiCol_ScrollbarGrab] = v4(kScroll);
+    c[ImGuiCol_ScrollbarGrabHovered] = v4(kTextDim);
+    c[ImGuiCol_ScrollbarGrabActive] = v4(kAccent);
+    c[ImGuiCol_ModalWindowDimBg] = ImVec4(0, 0, 0, 0.30f);
 }
 
 static void make_context(void) {
@@ -556,7 +580,7 @@ static void row_game_lang(void) {
     static const struct { const char *code; UiTextId name; } langs[] = {
         {"en-US", UI_MENU_LANGNAME_EN}, {"ja", UI_MENU_LANGNAME_JA}, {"fr", UI_MENU_LANGNAME_FR},
         {"de", UI_MENU_LANGNAME_DE}, {"it", UI_MENU_LANGNAME_IT}, {"es", UI_MENU_LANGNAME_ES},
-        {"nl", UI_MENU_LANGNAME_NL}, {"ru", UI_MENU_LANGNAME_RU},
+        {"nl", UI_MENU_LANGNAME_NL}, {"pt-BR", UI_MENU_LANGNAME_PT}, {"ru", UI_MENU_LANGNAME_RU},
         {"zh-Hans", UI_MENU_LANGNAME_ZH_HANS}, {"zh-Hant", UI_MENU_LANGNAME_ZH_HANT}, {"ko", UI_MENU_LANGNAME_KO},
     };
     enum { N = sizeof langs / sizeof *langs + 1 };
@@ -860,6 +884,12 @@ static void tab_controls(float scale) {
 
 static void tab_menu(float scale) {
     opt_begin("##menu", scale);
+    static const UiTextId themes[] = {
+        UI_MENU_THEME_BANANZA, UI_MENU_THEME_LIGHT,    UI_MENU_THEME_DARK,
+        UI_MENU_THEME_EMERALD, UI_MENU_THEME_SPACE,    UI_MENU_THEME_TACTICAL,
+        UI_MENU_THEME_TURF,
+    };
+    opt_choice("DKB_MENU_THEME", UI_MENU_THEME, themes, 7, UI_MENU_THEME_DESC);
     static const UiTextId langs[] = {UI_MENU_MENU_LANG_AUTO, UI_MENU_LANGNAME_EN, UI_MENU_LANGNAME_RU};
     opt_choice("DKB_MENU_LANG", UI_MENU_MENU_LANG, langs, 3, UI_MENU_MENU_LANG_DESC);
     opt_end();
@@ -1029,74 +1059,302 @@ static int g_tab;               // the tab shown
 static int g_tab_request = -1;  // select this tab at the next layout; -1 none
 static int g_focus_page = -1;   // this tab's first row takes the cursor once it is shown; -1 none
 
-// ---- the window: title, tabs (L / R or Q / E switch), the page, and the bottom row with "Continue" and "Quit game".
-// B on the gamepad and Esc close it.
+// ---- the window (Switch 2 system settings sidebar layout, ui/theme.h): a title bar, the category list on the left
+// (L / R or Q / E step it, a click picks one), the page with its help box on the right, and a footer with controller
+// hints and "Continue" / "Quit game". B on the gamepad and Esc close it.
+
+static void hint_glyph(ImDrawList *dl, ImVec2 c, float rad, const char *letter) {
+    using namespace dkb_theme;
+    dl->AddCircleFilled(c, rad, kText);
+    ImFont *font = ImGui::GetFont();
+    float fs = rad * 1.25f;
+    ImVec2 ts = font->CalcTextSizeA(fs, FLT_MAX, 0, letter);
+    dl->AddText(font, fs, ImVec2(c.x - ts.x * 0.5f, c.y - ts.y * 0.5f), kHeader, letter);
+}
+
+static float hint_pill(ImDrawList *dl, ImVec2 p, float h, const char *letter) {
+    using namespace dkb_theme;
+    ImFont *font = ImGui::GetFont();
+    float fs = h * 0.62f;
+    ImVec2 ts = font->CalcTextSizeA(fs, FLT_MAX, 0, letter);
+    float w = ts.x + h * 0.9f;
+    dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), kText, h * 0.5f);
+    dl->AddText(font, fs, ImVec2(p.x + (w - ts.x) * 0.5f, p.y + (h - ts.y) * 0.5f), kHeader, letter);
+    return w;
+}
+
+static void draw_star_5(ImDrawList *dl, ImVec2 c, float r_out, float r_in, ImU32 fill, ImU32 stroke, float thick) {
+    ImVec2 pts[10];
+    for (int i = 0; i < 10; i++) {
+        float a = -1.5707963f + i * (3.14159265f / 5.0f);
+        float r = (i & 1) ? r_in : r_out;
+        pts[i] = ImVec2(c.x + cosf(a) * r, c.y + sinf(a) * r);
+    }
+    for (int i = 0; i < 10; i++)
+        dl->AddTriangleFilled(c, pts[i], pts[(i + 1) % 10], fill);
+    if (thick > 0.0f) dl->AddPolyline(pts, 10, stroke, ImDrawFlags_Closed, thick);
+}
+
+static void draw_poly_ring(ImDrawList *dl, ImVec2 c, float r, int sides, float rot, ImU32 col, float thick) {
+    ImVec2 pts[12];
+    int n = sides < 3 ? 3 : sides > 12 ? 12 : sides;
+    for (int i = 0; i < n; i++) {
+        float a = rot + (float)i * (6.2831853f / (float)n);
+        pts[i] = ImVec2(c.x + cosf(a) * r, c.y + sinf(a) * r);
+    }
+    dl->AddPolyline(pts, n, col, ImDrawFlags_Closed, thick);
+}
+
+// Multi-faceted Banandium Crystal Gem emblem (curved golden banana-crystal silhouette with crisp facets & DK crimson accent).
+static void draw_banandium_gem(ImDrawList *dl, ImVec2 c, float s, float outline_px) {
+    auto P = [&](float x, float y) { return ImVec2(c.x + x * s, c.y + y * s); };
+    // Warm golden ambient glow
+    dl->AddCircleFilled(c, 0.92f * s, IM_COL32(255, 212, 38, 34), 24);
+    // Outer faceted crystal silhouette (6-point elongated diamond-crystal tilted slightly like a Banandium Gem)
+    ImVec2 top   = P( 0.14f, -0.82f);
+    ImVec2 r_up  = P( 0.58f, -0.26f);
+    ImVec2 r_dn  = P( 0.44f,  0.44f);
+    ImVec2 bot   = P(-0.14f,  0.84f);
+    ImVec2 l_dn  = P(-0.56f,  0.26f);
+    ImVec2 l_up  = P(-0.42f, -0.44f);
+    ImVec2 mid_l = P(-0.14f, -0.10f);
+    ImVec2 mid_r = P( 0.22f,  0.04f);
+    // Lit upper-left crown facet (bright sunlit yellow)
+    dl->AddQuadFilled(top, l_up, mid_l, mid_r, IM_COL32(255, 240, 128, 255));
+    // Core Banandium gold facets
+    dl->AddTriangleFilled(top, r_up, mid_r, IM_COL32(255, 216, 46, 255));
+    dl->AddQuadFilled(l_up, l_dn, bot, mid_l, IM_COL32(248, 194, 28, 255));
+    // Warm amber lower-right bevel facets
+    dl->AddQuadFilled(mid_r, r_up, r_dn, bot, IM_COL32(226, 152, 16, 255));
+    dl->AddTriangleFilled(mid_l, mid_r, bot, IM_COL32(255, 206, 36, 255));
+    // Specular highlight shard on upper facet
+    dl->AddTriangleFilled(P(0.08f, -0.66f), P(-0.24f, -0.34f), P(0.06f, -0.22f), IM_COL32(255, 253, 224, 210));
+    // Crisp dark volcanic outline
+    ImVec2 rim[6] = {top, r_up, r_dn, bot, l_dn, l_up};
+    dl->AddPolyline(rim, 6, IM_COL32(42, 22, 14, 240), ImDrawFlags_Closed, outline_px);
+    // Subtle inner facet ridge lines
+    dl->AddLine(top, mid_r, IM_COL32(255, 248, 196, 140), outline_px * 0.55f);
+    dl->AddLine(mid_l, bot, IM_COL32(180, 108, 12, 130), outline_px * 0.55f);
+    // Signature DK crimson ribbon star accent at base
+    draw_star_5(dl, P(0.32f, 0.44f), 0.28f * s, 0.13f * s, IM_COL32(236, 46, 52, 250),
+                IM_COL32(255, 232, 120, 220), outline_px * 0.55f);
+}
+
+static void draw_bananza_motif(ImDrawList *dl, ImVec2 o, float W, float H, float head_h, float foot_h,
+                               float side_w, float gap_left, float gap_right, float tabs_bottom,
+                               float pills_top, float pills_right, float scale) {
+    float body_y = o.y + head_h, body_h = H - head_h - foot_h;
+    // 1. Header bar: golden Banandium trim line + subtle crystal-diamond pips in open gap
+    dl->PushClipRect(o, ImVec2(o.x + W, o.y + head_h), true);
+    dl->AddLine(ImVec2(o.x, o.y + head_h - 1.5f * scale), ImVec2(o.x + W, o.y + head_h - 1.5f * scale),
+                IM_COL32(255, 212, 38, 165), 2.2f * scale);
+    float gap_w = gap_right - gap_left;
+    if (gap_w >= 88 * scale) {
+        float gx = (gap_left + gap_right) * 0.5f, gy = o.y + head_h * 0.5f;
+        float span = fminf(gap_w * 0.34f, 68 * scale);
+        dl->AddLine(ImVec2(gx - span, gy), ImVec2(gx - 15 * scale, gy), IM_COL32(255, 212, 38, 72), 1.4f * scale);
+        dl->AddLine(ImVec2(gx + 15 * scale, gy), ImVec2(gx + span, gy), IM_COL32(255, 212, 38, 72), 1.4f * scale);
+        draw_poly_ring(dl, ImVec2(gx, gy), 9.0f * scale, 4, 0.0f, IM_COL32(255, 212, 38, 165), 1.5f * scale);
+        dl->AddCircleFilled(ImVec2(gx, gy), 2.5f * scale, IM_COL32(236, 46, 52, 230), 12);
+    }
+    dl->PopClipRect();
+
+    // 2. Sidebar lower Banandium Crystal Crest: octagonal crystal halo + faceted Banandium Gem + sparkle pips
+    dl->PushClipRect(ImVec2(o.x, body_y), ImVec2(o.x + side_w, body_y + body_h), true);
+    float free_h = pills_top - tabs_bottom;
+    if (free_h >= 104 * scale) {
+        float cx = o.x + side_w * 0.5f, cy = tabs_bottom + free_h * 0.52f;
+        float k = fminf(1.0f, free_h / (134.0f * scale));
+        dl->AddCircleFilled(ImVec2(cx, cy), 50 * scale * k, IM_COL32(255, 212, 38, 18), 32);
+        dl->AddCircleFilled(ImVec2(cx, cy), 30 * scale * k, IM_COL32(236, 46, 52, 20), 28);
+        draw_poly_ring(dl, ImVec2(cx, cy), 45 * scale * k, 8, 0.3927f, IM_COL32(255, 212, 38, 105), 1.4f * scale * k);
+        draw_poly_ring(dl, ImVec2(cx, cy), 36 * scale * k, 6, 0.5236f, IM_COL32(236, 46, 52, 125), 1.3f * scale * k);
+        draw_banandium_gem(dl, ImVec2(cx, cy), 36 * scale * k, 1.8f * scale * k);
+        draw_star_5(dl, ImVec2(cx - 33 * scale * k, cy - 22 * scale * k), 5.5f * scale * k, 2.4f * scale * k,
+                    IM_COL32(255, 234, 118, 200), 0, 0);
+        draw_star_5(dl, ImVec2(cx + 34 * scale * k, cy - 16 * scale * k), 4.2f * scale * k, 1.9f * scale * k,
+                    IM_COL32(255, 212, 38, 175), 0, 0);
+    } else {
+        float avail_w = (o.x + side_w - 16 * scale) - (pills_right + 14 * scale);
+        float avail_h = (body_y + body_h - 10 * scale) - (tabs_bottom + 4 * scale);
+        if (avail_w >= 48 * scale && avail_h >= 36 * scale) {
+            float k = fminf(0.58f, fminf(avail_w / (96.0f * scale), avail_h / (76.0f * scale)));
+            float cx = pills_right + 14 * scale + avail_w * 0.56f;
+            float cy = (tabs_bottom + 4 * scale + body_y + body_h - 10 * scale) * 0.5f;
+            draw_poly_ring(dl, ImVec2(cx, cy), 36 * scale * k, 8, 0.3927f, IM_COL32(255, 212, 38, 125), 1.3f * scale * k);
+            draw_banandium_gem(dl, ImVec2(cx, cy), 32 * scale * k, 1.5f * scale * k);
+        }
+    }
+    dl->PopClipRect();
+}
+
+static void draw_companion_motif(ImDrawList *dl, int cur_theme, ImVec2 o, float W, float H, float head_h,
+                                 float foot_h, float side_w, float tabs_bottom, float pills_top, float scale) {
+    using namespace dkb_theme;
+    if (cur_theme == THEME_LIGHT || cur_theme == THEME_DARK) return;
+    float body_y = o.y + head_h, body_h = H - head_h - foot_h;
+    dl->PushClipRect(o, ImVec2(o.x + W, o.y + head_h), true);
+    dl->AddLine(ImVec2(o.x, o.y + head_h - 1.5f * scale), ImVec2(o.x + W, o.y + head_h - 1.5f * scale),
+                kAccentSoft, 2.0f * scale);
+    dl->PopClipRect();
+    dl->PushClipRect(ImVec2(o.x, body_y), ImVec2(o.x + side_w, body_y + body_h), true);
+    float free_h = pills_top - tabs_bottom;
+    if (free_h >= 100 * scale) {
+        float cx = o.x + side_w * 0.5f, cy = tabs_bottom + free_h * 0.52f;
+        float k = fminf(1.0f, free_h / (134.0f * scale));
+        int sides = cur_theme == THEME_TACTICAL ? 6 : cur_theme == THEME_SPACE ? 8 : 5;
+        dl->AddCircleFilled(ImVec2(cx, cy), 42 * scale * k, kAccentSoft, 28);
+        draw_poly_ring(dl, ImVec2(cx, cy), 36 * scale * k, sides, 0.5236f, kAccent, 1.6f * scale * k);
+        draw_star_5(dl, ImVec2(cx, cy), 15 * scale * k, 6.8f * scale * k, kAccentText, kHeader, 1.0f * scale * k);
+    }
+    dl->PopClipRect();
+}
+
 static void layout_menu(uint32_t w, uint32_t h, float scale) {
-    ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(0, 0), ImVec2((float)w, (float)h), IM_COL32(0, 0, 0, 120));
-    float ww = fminf(w * 0.88f, 1400 * scale), wh = fminf(h * 0.86f, 820 * scale);
+    using namespace dkb_theme;
+    ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(0, 0), ImVec2((float)w, (float)h), kBackdrop);
+    float ww = fminf(w * 0.86f, 1500 * scale), wh = fminf(h * 0.88f, 880 * scale);
     ImGui::SetNextWindowPos(ImVec2(w * 0.5f, h * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
     ImGui::SetNextWindowSize(ImVec2(ww, wh), ImGuiCond_Always);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
     ImGui::Begin("##menu", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
-                                        ImGuiWindowFlags_NoSavedSettings);
-    ImGui::TextColored(ImVec4(0.93f, 0.76f, 0.33f, 1), "%s", menu_text(UI_MENU_TITLE));
-    // the port version and the game update, right-aligned on the title line: what a bug report needs first
-    char game[16], version[96];
-    snprintf(game, sizeof game, "%d.%d.%d", rt_game_version / 100, rt_game_version / 10 % 10, rt_game_version % 10);
-    snprintf(version, sizeof version, menu_text(UI_MENU_VERSION), rt_port_version, game);
-    ImGui::SameLine(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x - ImGui::CalcTextSize(version).x);
-    ImGui::TextDisabled("%s", version);
+                                        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollWithMouse);
+    ImGui::PopStyleVar();
+    ImDrawList *dl = ImGui::GetWindowDrawList();
+    ImFont *font = ImGui::GetFont();
+    const ImGuiStyle &st = ImGui::GetStyle();
+    ImVec2 o = ImGui::GetWindowPos();
+    float W = ImGui::GetWindowWidth(), H = ImGui::GetWindowHeight(), fs = ImGui::GetFontSize();
+    float pad = 30 * scale, rounding = st.WindowRounding;
+    float head_h = floorf(fs * 3.1f), foot_h = floorf(fs * 3.3f), side_w = floorf(fminf(W * 0.26f, 380 * scale));
+    float body_y = o.y + head_h, body_h = H - head_h - foot_h;
+
+    // title bar: emblem (Banandium Crystal on Bananza theme), title, page heading, and port/game version
+    int cur_theme = menu_theme_kind();
+    dl->AddRectFilled(o, ImVec2(o.x + W, o.y + head_h), kHeader, rounding, ImDrawFlags_RoundCornersTop);
+    dl->AddLine(ImVec2(o.x, o.y + head_h - 0.5f), ImVec2(o.x + W, o.y + head_h - 0.5f), kDivider, 1.0f);
+    float tfs = fs * 1.3f, ty = o.y + (head_h - tfs) * 0.5f;
+    float tx = o.x + pad + 20 * scale;
+    if (cur_theme == THEME_BANANZA) {
+        draw_banandium_gem(dl, ImVec2(o.x + pad + 13 * scale, o.y + head_h * 0.50f), head_h * 0.32f, 1.5f * scale);
+        tx = o.x + pad + 36 * scale;
+    } else {
+        dl->AddRectFilled(ImVec2(o.x + pad, o.y + head_h * 0.27f), ImVec2(o.x + pad + 6 * scale, o.y + head_h * 0.73f),
+                          kAccent, 3 * scale);
+    }
+    const char *brand = "Donkey Kong Bananza";
+    dl->AddText(font, tfs, ImVec2(tx, ty), kText, brand);
+    tx += font->CalcTextSizeA(tfs, FLT_MAX, 0, brand).x + 14 * scale;
+    char game[24], version[96];
+    const char *game_ver = (rt_game_display_version && rt_game_display_version[0]) ? rt_game_display_version : nullptr;
+    if (!game_ver) {
+        if (rt_game_version)
+            snprintf(game, sizeof game, "%d.%d.%d", rt_game_version / 100, rt_game_version / 10 % 10, rt_game_version % 10);
+        else
+            snprintf(game, sizeof game, "1.0.0");
+        game_ver = game;
+    }
+    snprintf(version, sizeof version, menu_text(UI_MENU_VERSION), rt_port_version, game_ver);
+    float vw = font->CalcTextSizeA(fs * 0.85f, FLT_MAX, 0, version).x;
+    float ver_left = o.x + W - pad - vw;
+    const char *page_title = menu_text(UI_MENU_TITLE);
+    float page_w = font->CalcTextSizeA(fs, FLT_MAX, 0, page_title).x;
+    float title_right = tx;
+    if (tx + page_w + 18 * scale < ver_left) {
+        dl->AddText(font, fs, ImVec2(tx, o.y + (head_h - fs) * 0.5f + fs * 0.08f), kTextSoft, page_title);
+        title_right = tx + page_w + 16 * scale;
+    }
+    dl->AddText(font, fs * 0.85f, ImVec2(ver_left, o.y + (head_h - fs * 0.85f) * 0.5f), kTextDim, version);
+
+    // category sidebar
+    dl->AddRectFilled(ImVec2(o.x, body_y), ImVec2(o.x + side_w, body_y + body_h), kSidebar);
+    dl->AddLine(ImVec2(o.x + side_w - 0.5f, body_y), ImVec2(o.x + side_w - 0.5f, body_y + body_h), kDivider, 1.0f);
+    float ih = floorf(fs * 2.4f), ix = o.x + 14 * scale, iw = side_w - 28 * scale, iy = body_y + 18 * scale;
+    float ph = fs * 1.1f, py = body_y + body_h - ph - 20 * scale;
+    float pills_w = font->CalcTextSizeA(ph * 0.62f, FLT_MAX, 0, "L").x + ph * 0.9f + 8 * scale +
+                    font->CalcTextSizeA(ph * 0.62f, FLT_MAX, 0, "R").x + ph * 0.9f;
+    float tabs_bottom = iy + TAB_COUNT * (ih + 6 * scale);
+    if (cur_theme == THEME_BANANZA)
+        draw_bananza_motif(dl, o, W, H, head_h, foot_h, side_w, title_right, ver_left - 16 * scale,
+                           tabs_bottom, py - 8 * scale, ix + 12 * scale + pills_w, scale);
+    else
+        draw_companion_motif(dl, cur_theme, o, W, H, head_h, foot_h, side_w, tabs_bottom, py - 8 * scale, scale);
 
     int step = g_modal || binds_modal()                                                                  ? 0
              : ImGui::IsKeyPressed(ImGuiKey_GamepadR1, false) || ImGui::IsKeyPressed(ImGuiKey_E, false) ? 1
              : ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false) || ImGui::IsKeyPressed(ImGuiKey_Q, false) ? -1
                                                                                                          : 0;
     if (step) g_tab_request = (g_tab + step + TAB_COUNT) % TAB_COUNT;
-    if (g_tab_request >= 0) g_focus_page = g_tab_request;   // the new page's first row takes the cursor
-
-    const ImGuiStyle &st = ImGui::GetStyle();
-    float bottom = ImGui::GetFrameHeight() + st.ItemSpacing.y * 2;
-    if (ImGui::BeginTabBar("##tabs", ImGuiTabBarFlags_NoTabListScrollingButtons)) {
-        for (int k = 0; k < TAB_COUNT; k++) {
-            char label[128];
-            snprintf(label, sizeof label, "  %s  ###tab%d", menu_text(kTabNames[k]), k);   // the id stays per language
-            if (!ImGui::BeginTabItem(label, nullptr, g_tab_request == k ? ImGuiTabItemFlags_SetSelected : 0)) continue;
-            g_tab = k;
-            if (g_focus_page == k) {
-                opt_focus_first();
-                g_focus_page = -1;
-            }
-            ImGui::Spacing();
-            // the page's rows are a NavFlattened child of this window itself: ImGui clips the items of a direct child
-            // only, so behind a second child level the rows scrolled out above the tabs won D-pad moves from the
-            // buttons and the tabs (up from "Continue" went to the tabs, down from the tabs to "Continue")
-            opt_reserve_bottom(bottom);
-            switch (k) {
-            case TAB_SCREEN: tab_screen(scale); break;
-            case TAB_GAME: tab_game(scale); break;
-            case TAB_SOUND: tab_sound(scale); break;
-            case TAB_CONTROLS: tab_controls(scale); break;
-            case TAB_MENU: tab_menu(scale); break;
-            case TAB_ADVANCED: tab_advanced(scale); break;
-            }
-            ImGui::EndTabItem();
+    for (int k = 0; k < TAB_COUNT; k++) {
+        ImVec2 a(ix, iy + k * (ih + 6 * scale)), b(ix + iw, a.y + ih);
+        ImGui::SetCursorScreenPos(a);
+        ImGui::PushID(k);
+        if (ImGui::InvisibleButton("##cat", ImVec2(iw, ih)) && !g_modal && !binds_modal()) g_tab_request = k;
+        bool hov = ImGui::IsItemHovered();
+        ImGui::PopID();
+        bool sel = k == (g_tab_request >= 0 ? g_tab_request : g_tab);
+        if (sel) {
+            dl->AddRectFilled(a, b, kRowSel, 8 * scale);
+            dl->AddRectFilled(ImVec2(a.x + 8 * scale, a.y + ih * 0.22f), ImVec2(a.x + 13 * scale, b.y - ih * 0.22f),
+                              kAccent, 3 * scale);
+        } else if (hov) {
+            dl->AddRectFilled(a, b, kRowHover, 8 * scale);
         }
+        dl->AddText(ImVec2(a.x + 26 * scale, a.y + (ih - fs) * 0.5f), sel ? kAccentText : kText, menu_text(kTabNames[k]));
+    }
+    {
+        float px = ix + 12 * scale;
+        px += hint_pill(dl, ImVec2(px, py), ph, "L") + 8 * scale;
+        hint_pill(dl, ImVec2(px, py), ph, "R");
+    }
+    if (g_tab_request >= 0) {
+        g_tab = g_tab_request;
+        g_focus_page = g_tab_request;
         g_tab_request = -1;
-        ImGui::EndTabBar();
     }
 
-    // bottom row: the save status on the left, the two buttons on the right
-    ImGui::Spacing();
-    float y = ImGui::GetCursorPosY();
-    if (!cfg_last_save_ok()) {   // stays until a save succeeds; the settings hold for the session
-        ImGui::SetCursorPosY(y + st.FramePadding.y);
-        ImGui::TextColored(ImVec4(0.95f, 0.45f, 0.35f, 1), "%s", menu_text(UI_MENU_SAVE_FAILED));
+    // active category page
+    ImGui::SetCursorScreenPos(ImVec2(o.x + side_w + pad, body_y + pad * 0.7f));
+    if (g_focus_page == g_tab) {
+        opt_focus_first();
+        g_focus_page = -1;
+    }
+    opt_reserve_bottom(foot_h + pad * 0.5f);
+    opt_reserve_right(pad);
+    switch (g_tab) {
+    case TAB_SCREEN: tab_screen(scale); break;
+    case TAB_GAME: tab_game(scale); break;
+    case TAB_SOUND: tab_sound(scale); break;
+    case TAB_CONTROLS: tab_controls(scale); break;
+    case TAB_MENU: tab_menu(scale); break;
+    case TAB_ADVANCED: tab_advanced(scale); break;
+    }
+
+    // footer bar: controller hints / save warning on the left, Continue + Quit buttons on the right
+    float fy = o.y + H - foot_h;
+    dl->AddRectFilled(ImVec2(o.x, fy), ImVec2(o.x + W, o.y + H), kHeader, rounding, ImDrawFlags_RoundCornersBottom);
+    dl->AddLine(ImVec2(o.x, fy + 0.5f), ImVec2(o.x + W, fy + 0.5f), kDivider, 1.0f);
+    float cy = fy + foot_h * 0.5f, rad = fs * 0.62f, hx = o.x + pad;
+    if (!cfg_last_save_ok()) {
+        dl->AddText(ImVec2(hx, cy - fs * 0.5f), kWarn, menu_text(UI_MENU_SAVE_FAILED));
+    } else {
+        const struct { const char *glyph; UiTextId text; } hints[] = {
+            {"A", UI_MENU_HINT_OK}, {"B", UI_MENU_HINT_BACK}};
+        for (const auto &e : hints) {
+            hint_glyph(dl, ImVec2(hx + rad, cy), rad, e.glyph);
+            hx += rad * 2 + 8 * scale;
+            dl->AddText(ImVec2(hx, cy - fs * 0.5f), kTextSoft, menu_text(e.text));
+            hx += ImGui::CalcTextSize(menu_text(e.text)).x + 26 * scale;
+        }
     }
     const char *cont = menu_text(UI_MENU_CONTINUE), *quit = menu_text(UI_MENU_QUIT);
     float bw = fmaxf(ImGui::CalcTextSize(cont).x, ImGui::CalcTextSize(quit).x) + st.FramePadding.x * 4;
-    ImGui::SetCursorPos(ImVec2(ImGui::GetWindowWidth() - st.WindowPadding.x - bw * 2 - st.ItemSpacing.x, y));
+    float bh = ImGui::GetFrameHeight();
+    ImGui::SetCursorScreenPos(ImVec2(o.x + W - pad - bw * 2 - 14 * scale, cy - bh * 0.5f));
     if (ImGui::Button(cont, ImVec2(bw, 0))) set_open(0);
-    ImGui::SameLine();
+    ImGui::SameLine(0, 14 * scale);
     if (ImGui::Button(quit, ImVec2(bw, 0))) gfx_window_request_close();
+
     bool was_modal = g_modal || binds_modal();
     if (g_tab != TAB_ADVANCED) g_modal = false;
     if (!was_modal && (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)))
@@ -1678,6 +1936,13 @@ extern "C" int menu_overlay_frame(uint64_t frame, const MenuTarget *t, const cha
         g_failed.store(1);
         set_open(0);
         return 0;
+    }
+    static int g_theme = -1;
+    int th = menu_theme_kind();
+    if (th != g_theme) {
+        g_theme = th;
+        style_init(g_base_style);
+        g_style_scale = 0;
     }
     if (g_style_scale != scale) {
         ImGui::GetStyle() = g_base_style;

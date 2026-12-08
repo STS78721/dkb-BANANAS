@@ -275,7 +275,9 @@ static int hex32(const char *h, uint8_t out[32]) {        // 64 hex digits, then
 static void xlate_identity(void) {
     char text[256] = "";
     const char *how = "TOTK_XLATE_ID";
-    const char *id_env = cfg_get("DKB_XLATE_ID") ? cfg_get("DKB_XLATE_ID") : cfg_get("TOTK_XLATE_ID");
+    const char *id_env = cfg_get("DKB_XLATE_ID") ? cfg_get("DKB_XLATE_ID")
+                       : cfg_get("NS2_XLATE_ID") ? cfg_get("NS2_XLATE_ID")
+                                                 : cfg_get("TOTK_XLATE_ID");
     if (id_env && *id_env && strlen(id_env) < sizeof text) {
         strcpy(text, id_env);
         if (!hex32(text, xlate_id)) rt_sha256(text, strlen(text), xlate_id);
@@ -320,16 +322,22 @@ static void init_paths(void *param) {
         }
     }
     const char *xlate_cfg = cfg_get("DKB_XLATE");
+    if (!xlate_cfg || !*xlate_cfg) xlate_cfg = cfg_get("NS2_XLATE");
     if (!xlate_cfg || !*xlate_cfg) xlate_cfg = cfg_get("TOTK_XLATE");
     const char *cache_cfg = cfg_get("DKB_SHADER_CACHE");
+    if (!cache_cfg || !*cache_cfg) cache_cfg = cfg_get("NS2_SHADER_CACHE");
     if (!cache_cfg || !*cache_cfg) cache_cfg = cfg_get("TOTK_SHADER_CACHE");
-    char beside[PATH_CAP + 32], beside_old[PATH_CAP + 32];
+    char beside_ns2[PATH_CAP + 32], beside[PATH_CAP + 32], beside_old[PATH_CAP + 32], beside_bin_ns2[PATH_CAP + 32];
     if (exe_dir[0]) {
+        snprintf(beside_ns2, sizeof beside_ns2, "%s/ns2_xlate" PLAT_EXE_SUFFIX, exe_dir);
         snprintf(beside, sizeof beside, "%s/dkb_xlate" PLAT_EXE_SUFFIX, exe_dir);
         snprintf(beside_old, sizeof beside_old, "%s/totk_xlate" PLAT_EXE_SUFFIX, exe_dir);
+        snprintf(beside_bin_ns2, sizeof beside_bin_ns2, "%s/bin/ns2_xlate" PLAT_EXE_SUFFIX, exe_dir);
     }
     if (xlate_cfg && *xlate_cfg && strlen(xlate_cfg) < sizeof xlate_exe) strcpy(xlate_exe, xlate_cfg);
+    else if (exe_dir[0] && file_exists(beside_ns2)) strcpy(xlate_exe, beside_ns2);
     else if (exe_dir[0] && file_exists(beside)) strcpy(xlate_exe, beside);
+    else if (exe_dir[0] && file_exists(beside_bin_ns2)) strcpy(xlate_exe, beside_bin_ns2);
     else if (exe_dir[0] && file_exists(beside_old)) strcpy(xlate_exe, beside_old);
     else if (root[0]) {
         snprintf(xlate_exe, sizeof xlate_exe, "%s/build/xlate/dkb_xlate" PLAT_EXE_SUFFIX, root);
